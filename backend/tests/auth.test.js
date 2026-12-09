@@ -131,7 +131,7 @@ test("GET /api/health returns ok", async () => {
   assert.equal(res.json.status, "ok");
 });
 
-test("POST /api/auth/register creates customer and provider accounts and blocks admin self-registration", async () => {
+test("POST /api/auth/register creates customer, provider, and admin accounts and blocks invalid roles", async () => {
   const res1 = await request("POST", "/api/auth/register", {
     body: {
       fullName: "Aarav Thapa",
@@ -167,13 +167,24 @@ test("POST /api/auth/register creates customer and provider accounts and blocks 
 
   const adminReg = await request("POST", "/api/auth/register", {
     body: {
-      name: "Fake Admin",
-      email: "fakeadmin@example.com",
+      name: "Sipalu Admin",
+      email: "admin@example.com",
       password: "password123",
       role: "admin",
     },
   });
-  assert.equal(adminReg.status, 400);
+  assert.equal(adminReg.status, 201);
+  assert.equal(adminReg.json.user.role, "admin");
+
+  const invalidRole = await request("POST", "/api/auth/register", {
+    body: {
+      name: "Bad Role",
+      email: "badrole@example.com",
+      password: "password123",
+      role: "superuser",
+    },
+  });
+  assert.equal(invalidRole.status, 400);
 });
 
 test("POST /api/auth/login enforces credentials and selected role, sets cookie, and GET /api/auth/me + logout work", async () => {

@@ -1,6 +1,6 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const REGISTER_ROLES = ["customer", "provider"];
+export const REGISTER_ROLES = ["customer", "provider", "admin"];
 export const LOGIN_ROLES = ["customer", "provider", "admin"];
 
 const ROLE_ALIASES = {
@@ -67,7 +67,7 @@ export function validateRegister(body) {
   if (role !== undefined && role !== null && role !== "") {
     const normalized = normalizeRole(role);
     if (!normalized || !REGISTER_ROLES.includes(normalized)) {
-      return "Role must be customer (Find a service) or provider (Offer a service)";
+      return "Role must be customer, provider, or admin";
     }
   }
 
