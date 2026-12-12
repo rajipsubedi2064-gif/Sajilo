@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Container from "./Container";
 import Button from "../ui/Button";
+import { useAuth } from "../../hooks/useAuth";
 
 const navLinks = [
   { label: "Services", href: "/#services" },
@@ -9,10 +10,17 @@ const navLinks = [
   { label: "For providers", href: "/#for-providers" },
 ];
 
-export default function Navbar({ user, onLogout }) {
+export default function Navbar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const isAuthPage = pathname === "/login" || pathname === "/register";
+
+  async function handleLogout() {
+    await logout();
+    navigate("/login");
+  }
 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
@@ -43,26 +51,20 @@ export default function Navbar({ user, onLogout }) {
             <div className="hidden items-center gap-3 md:flex">
               {user ? (
                 <>
-                  <span className="text-sm text-slate-600">
-                    Signed in as{" "}
-                    <strong className="font-semibold text-slate-900">
-                      {user.name}
-                    </strong>{" "}
-                    <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-                      {user.role}
-                    </span>
-                  </span>
-                  <Button type="button" variant="outline" onClick={onLogout}>
-                    Sign out
+                  <Button as={Link} to="/dashboard" variant="ghost">
+                    Dashboard
+                  </Button>
+                  <Button type="button" variant="outline" onClick={handleLogout}>
+                    Sign Out
                   </Button>
                 </>
               ) : (
                 <>
                   <Button as={Link} to="/login" variant="ghost">
-                    Sign in
+                    Sign In
                   </Button>
                   <Button as={Link} to="/register">
-                    Create account
+                    Get Started
                   </Button>
                 </>
               )}
@@ -95,16 +97,26 @@ export default function Navbar({ user, onLogout }) {
             ))}
             <div className="mt-2 flex flex-col gap-2">
               {user ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setOpen(false);
-                    onLogout();
-                  }}
-                >
-                  Sign out ({user.name})
-                </Button>
+                <>
+                  <Button
+                    as={Link}
+                    to="/dashboard"
+                    variant="ghost"
+                    onClick={() => setOpen(false)}
+                  >
+                    Dashboard
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setOpen(false);
+                      handleLogout();
+                    }}
+                  >
+                    Sign Out
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button
@@ -113,14 +125,14 @@ export default function Navbar({ user, onLogout }) {
                     variant="outline"
                     onClick={() => setOpen(false)}
                   >
-                    Sign in
+                    Sign In
                   </Button>
                   <Button
                     as={Link}
                     to="/register"
                     onClick={() => setOpen(false)}
                   >
-                    Create account
+                    Get Started
                   </Button>
                 </>
               )}
