@@ -6,6 +6,7 @@ import Alert from "../components/ui/Alert";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
+import { useAuth } from "../hooks/useAuth";
 import { validateRegister } from "../utils/validators";
 
 const ROLE_OPTIONS = [
@@ -23,6 +24,7 @@ export default function Register() {
     : "customer";
 
   const navigate = useNavigate();
+  const { register } = useAuth();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -50,23 +52,12 @@ export default function Register() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          password: form.password,
-          role: form.role,
-        }),
+      const data = await register({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        role: form.role,
       });
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setServerError(data.message || "Could not create account");
-        return;
-      }
 
       navigate("/login", {
         state: {
@@ -74,8 +65,8 @@ export default function Register() {
           successMessage: "Account created! Please sign in.",
         },
       });
-    } catch {
-      setServerError("Network error. Make sure the backend server is running.");
+    } catch (error) {
+      setServerError(error.message || "Could not create account");
     } finally {
       setSubmitting(false);
     }

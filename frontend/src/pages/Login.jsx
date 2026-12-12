@@ -3,7 +3,6 @@ import {
   Link,
   useLocation,
   useNavigate,
-  useOutletContext,
 } from "react-router-dom";
 import { ArrowRight, Mail } from "lucide-react";
 import AuthCard from "../components/auth/AuthCard";
@@ -11,12 +10,13 @@ import Alert from "../components/ui/Alert";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
+import { useAuth } from "../hooks/useAuth";
 import { validateLogin } from "../utils/validators";
 
 export default function Login() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { setUser } = useOutletContext() ?? {};
+  const { login } = useAuth();
 
   const [form, setForm] = useState({
     email: location.state?.registeredEmail || "",
@@ -44,25 +44,10 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(form),
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setServerError(data.message || "Invalid email or password");
-        return;
-      }
-
-      if (setUser && data.user) {
-        setUser(data.user);
-      }
-      navigate("/");
-    } catch {
-      setServerError("Network error. Make sure the backend server is running.");
+      await login(form);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setServerError(error.message || "Invalid email or password");
     } finally {
       setSubmitting(false);
     }
