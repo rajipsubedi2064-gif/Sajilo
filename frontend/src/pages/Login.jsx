@@ -44,8 +44,12 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      await login(form);
-      navigate("/dashboard", { replace: true });
+      await login({
+        email: form.email.trim(),
+        password: form.password,
+      });
+      const redirectTo = location.state?.from || "/dashboard";
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       setServerError(error.message || "Invalid email or password");
     } finally {
