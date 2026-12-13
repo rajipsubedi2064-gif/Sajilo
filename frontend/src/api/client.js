@@ -3,14 +3,23 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
 export async function apiRequest(endpoint, options = {}) {
   const { headers, ...rest } = options;
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...headers,
-    },
-    ...rest,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_URL}${endpoint}`, {
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...headers,
+      },
+      ...rest,
+    });
+  } catch {
+    const error = new Error(
+      "Unable to reach the server. Please make sure the backend is running.",
+    );
+    error.status = 0;
+    throw error;
+  }
 
   const data = await response.json().catch(() => ({}));
 
