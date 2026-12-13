@@ -53,8 +53,8 @@ export default function Register() {
     setSubmitting(true);
     try {
       const data = await register({
-        name: form.name,
-        email: form.email,
+        name: form.name.trim(),
+        email: form.email.trim(),
         password: form.password,
         role: form.role,
       });
