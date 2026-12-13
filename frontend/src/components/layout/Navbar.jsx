@@ -51,7 +51,16 @@ export default function Navbar() {
             <div className="hidden items-center gap-3 md:flex">
               {user ? (
                 <>
-                  <Button as={Link} to="/dashboard" variant="ghost">
+                  <Button
+                    as={Link}
+                    to="/dashboard"
+                    variant="ghost"
+                    className={
+                      pathname === "/dashboard"
+                        ? "bg-brand-50 text-brand-700"
+                        : ""
+                    }
+                  >
                     Dashboard
                   </Button>
                   <Button type="button" variant="outline" onClick={handleLogout}>
