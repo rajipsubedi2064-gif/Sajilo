@@ -62,3 +62,9 @@ Local skilled services platform built with Express 5, PostgreSQL (`pg`), `bcrypt
 - `POST /api/auth/login` — Sign in (`email`, `password`, optional `role`: `"customer"`, `"provider"`, or `"admin"`) and receive an `httpOnly` JWT cookie (`token`)
 - `POST /api/auth/logout` — Clear auth cookie
 - `GET /api/auth/me` — Get current authenticated user
+
+## Sprint 4 Features
+- **RBAC**: `protect` middleware fetches user from PostgreSQL and attaches `req.userId` and `req.userRole`; `authorize(...roles)` enforces role-based access.
+- **Admin**: `GET /api/admin/users` (admin-only) and `AdminUsers` page guarded by `AdminRoute`.
+- **Services CRUD**: Full PostgreSQL-backed CRUD at `/api/services` with ownership checks and connected `Services` page.
+- **Pages**: Added `Bookings` and `Profile` pages with updated `Navbar` and `App` routes.
