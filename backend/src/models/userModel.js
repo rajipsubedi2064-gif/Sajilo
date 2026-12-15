@@ -40,3 +40,10 @@ export async function createUser(name, email, passwordHash, role = "customer") {
   );
   return result.rows[0];
 }
+
+export async function findAllUsers() {
+  const result = await pool.query(
+    `SELECT ${PUBLIC_COLUMNS} FROM users ORDER BY created_at DESC`,
+  );
+  return result.rows;
+}
