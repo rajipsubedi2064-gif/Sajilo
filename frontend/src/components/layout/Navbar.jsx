@@ -63,6 +63,56 @@ export default function Navbar() {
                   >
                     Dashboard
                   </Button>
+                  <Button
+                    as={Link}
+                    to="/services"
+                    variant="ghost"
+                    className={
+                      pathname === "/services"
+                        ? "bg-brand-50 text-brand-700"
+                        : ""
+                    }
+                  >
+                    Services
+                  </Button>
+                  <Button
+                    as={Link}
+                    to="/bookings"
+                    variant="ghost"
+                    className={
+                      pathname === "/bookings"
+                        ? "bg-brand-50 text-brand-700"
+                        : ""
+                    }
+                  >
+                    Bookings
+                  </Button>
+                  <Button
+                    as={Link}
+                    to="/profile"
+                    variant="ghost"
+                    className={
+                      pathname === "/profile"
+                        ? "bg-brand-50 text-brand-700"
+                        : ""
+                    }
+                  >
+                    Profile
+                  </Button>
+                  {user.role === "admin" && (
+                    <Button
+                      as={Link}
+                      to="/admin/users"
+                      variant="ghost"
+                      className={
+                        pathname === "/admin/users"
+                          ? "bg-brand-50 text-brand-700"
+                          : ""
+                      }
+                    >
+                      Admin
+                    </Button>
+                  )}
                   <Button type="button" variant="outline" onClick={handleLogout}>
                     Sign Out
                   </Button>
@@ -115,6 +165,40 @@ export default function Navbar() {
                   >
                     Dashboard
                   </Button>
+                  <Button
+                    as={Link}
+                    to="/services"
+                    variant="ghost"
+                    onClick={() => setOpen(false)}
+                  >
+                    Services
+                  </Button>
+                  <Button
+                    as={Link}
+                    to="/bookings"
+                    variant="ghost"
+                    onClick={() => setOpen(false)}
+                  >
+                    Bookings
+                  </Button>
+                  <Button
+                    as={Link}
+                    to="/profile"
+                    variant="ghost"
+                    onClick={() => setOpen(false)}
+                  >
+                    Profile
+                  </Button>
+                  {user.role === "admin" && (
+                    <Button
+                      as={Link}
+                      to="/admin/users"
+                      variant="ghost"
+                      onClick={() => setOpen(false)}
+                    >
+                      Admin
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="outline"
