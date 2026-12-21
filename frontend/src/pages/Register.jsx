@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Mail, X } from "lucide-react";
+import { ArrowRight, Camera, Mail, X } from "lucide-react";
 import AuthCard from "../components/auth/AuthCard";
 import Alert from "../components/ui/Alert";
 import Input from "../components/ui/Input";
@@ -32,14 +32,31 @@ export default function Register() {
     role: initialRole,
     acceptedTerms: false,
   });
+  const [profileFile, setProfileFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
 
+  useEffect(() => {
+    if (!previewUrl) return undefined;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
   function handleChange(e) {
     const { name, type, value, checked } = e.target;
     setForm({ ...form, [name]: type === "checkbox" ? checked : value });
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0] || null;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setProfileFile(file);
+    setPreviewUrl(file ? URL.createObjectURL(file) : "");
+    if (file) {
+      setErrors((prev) => ({ ...prev, profile_picture: undefined }));
+    }
   }
 
   async function handleSubmit(e) {
@@ -47,17 +64,24 @@ export default function Register() {
     setServerError("");
 
     const nextErrors = validateRegister(form);
+    if (form.role !== "admin" && !profileFile) {
+      nextErrors.profile_picture = "Profile picture is required";
+    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitting(true);
     try {
-      const data = await register({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-        role: form.role,
-      });
+      const formData = new FormData();
+      formData.append("name", form.name.trim());
+      formData.append("email", form.email.trim());
+      formData.append("password", form.password);
+      formData.append("role", form.role);
+      if (profileFile) {
+        formData.append("profile_picture", profileFile);
+      }
+
+      const data = await register(formData);
 
       navigate("/login", {
         state: {
@@ -71,6 +95,8 @@ export default function Register() {
       setSubmitting(false);
     }
   }
+
+  const isAdmin = form.role === "admin";
 
   return (
     <AuthCard
@@ -101,7 +127,10 @@ export default function Register() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setForm({ ...form, role: option.value })}
+              onClick={() => {
+                setForm({ ...form, role: option.value });
+                setErrors((prev) => ({ ...prev, profile_picture: undefined }));
+              }}
               className={`rounded-md px-2 py-2 text-xs font-semibold transition-all ${
                 active
                   ? "bg-white text-brand-700 shadow-xs"
@@ -116,6 +145,49 @@ export default function Register() {
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <Alert type="error">{serverError}</Alert>
+
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="profile_picture"
+            className="text-sm font-medium text-slate-700"
+          >
+            Profile picture{" "}
+            <span className="text-xs font-normal text-slate-500">
+              {isAdmin ? "(optional for admin)" : "(required · JPG, PNG, WEBP)"}
+            </span>
+          </label>
+          <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-cream-50/70 p-3">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-white text-slate-400">
+              {previewUrl ? (
+                <img
+                  src={previewUrl}
+                  alt="Profile preview"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <Camera className="h-5 w-5" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <input
+                id="profile_picture"
+                name="profile_picture"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileChange}
+                className="block w-full text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+              />
+              {profileFile && (
+                <p className="mt-1 truncate text-[11px] text-slate-500">
+                  {profileFile.name}
+                </p>
+              )}
+            </div>
+          </div>
+          {errors.profile_picture && (
+            <p className="text-xs text-red-600">{errors.profile_picture}</p>
+          )}
+        </div>
 
         <Input
           id="name"
@@ -230,8 +302,8 @@ export default function Register() {
             <div className="mt-4 space-y-3 text-xs leading-relaxed text-slate-600">
               <p>
                 <strong className="text-slate-900">1. Account accuracy:</strong>{" "}
-                You agree to provide accurate name and email details and keep
-                your login credentials confidential.
+                You agree to provide accurate name, email, and profile photo
+                details and keep your login credentials confidential.
               </p>
               <p>
                 <strong className="text-slate-900">2. Service marketplace:</strong>{" "}
