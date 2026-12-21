@@ -1,14 +1,55 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Calendar,
+  ClipboardList,
+  FileText,
+  Heart,
+  Inbox,
+  Menu,
+  Search,
+  ShieldCheck,
+  User,
+  Wallet,
+  X,
+} from "lucide-react";
 import Container from "./Container";
 import Button from "../ui/Button";
 import { useAuth } from "../../hooks/useAuth";
 
-const navLinks = [
+const publicLinks = [
   { label: "Services", href: "/#services" },
   { label: "How it works", href: "/#how-it-works" },
   { label: "For providers", href: "/#for-providers" },
 ];
+
+function getAppNavLinks(role) {
+  if (role === "provider") {
+    return [
+      { label: "Requests", to: "/dashboard", icon: Inbox },
+      { label: "Calendar", to: "/availability", icon: Calendar },
+      { label: "Services", to: "/services", icon: Wallet },
+      { label: "Uploads", to: "/documents", icon: FileText },
+      { label: "Account", to: "/profile", icon: User },
+    ];
+  }
+  if (role === "admin") {
+    return [
+      { label: "Explore", to: "/services", icon: Search },
+      { label: "My jobs", to: "/bookings", icon: ClipboardList },
+      { label: "Uploads", to: "/documents", icon: FileText },
+      { label: "Users", to: "/admin/users", icon: ShieldCheck },
+      { label: "Account", to: "/profile", icon: User },
+    ];
+  }
+  return [
+    { label: "Explore", to: "/services", icon: Search },
+    { label: "My jobs", to: "/bookings", icon: ClipboardList },
+    { label: "Uploads", to: "/documents", icon: FileText },
+    { label: "Saved", to: "/providers/ramesh-karki", icon: Heart },
+    { label: "Account", to: "/profile", icon: User },
+  ];
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -16,6 +57,7 @@ export default function Navbar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const isAuthPage = pathname === "/login" || pathname === "/register";
+  const appLinks = user ? getAppNavLinks(user.role) : [];
 
   async function handleLogout() {
     await logout();
@@ -23,21 +65,23 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
-      <Container className="flex h-16 items-center justify-between">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <Container className="flex h-16 items-center justify-between gap-4">
         <Link to="/" className="flex flex-col leading-none">
           <span className="text-xl font-bold tracking-tight text-brand-600">
             sipalu
           </span>
-          <span className="mt-0.5 text-[9px] font-semibold tracking-[0.14em] text-brand-600/85 uppercase">
-            LOCAL SKILLS. REAL TRUST.
-          </span>
+          {!user && (
+            <span className="mt-0.5 text-[9px] font-semibold tracking-[0.14em] text-brand-600/85 uppercase">
+              LOCAL SKILLS. REAL TRUST.
+            </span>
+          )}
         </Link>
 
-        {!isAuthPage && (
+        {!isAuthPage && !user && (
           <>
             <nav className="hidden items-center gap-7 md:flex">
-              {navLinks.map((link) => (
+              {publicLinks.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
@@ -49,187 +93,124 @@ export default function Navbar() {
             </nav>
 
             <div className="hidden items-center gap-3 md:flex">
-              {user ? (
-                <>
-                  <Button
-                    as={Link}
-                    to="/dashboard"
-                    variant="ghost"
-                    className={
-                      pathname === "/dashboard"
-                        ? "bg-brand-50 text-brand-700"
-                        : ""
-                    }
-                  >
-                    Dashboard
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/services"
-                    variant="ghost"
-                    className={
-                      pathname === "/services"
-                        ? "bg-brand-50 text-brand-700"
-                        : ""
-                    }
-                  >
-                    Services
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/bookings"
-                    variant="ghost"
-                    className={
-                      pathname === "/bookings"
-                        ? "bg-brand-50 text-brand-700"
-                        : ""
-                    }
-                  >
-                    Bookings
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/profile"
-                    variant="ghost"
-                    className={
-                      pathname === "/profile"
-                        ? "bg-brand-50 text-brand-700"
-                        : ""
-                    }
-                  >
-                    Profile
-                  </Button>
-                  {user.role === "admin" && (
-                    <Button
-                      as={Link}
-                      to="/admin/users"
-                      variant="ghost"
-                      className={
-                        pathname === "/admin/users"
-                          ? "bg-brand-50 text-brand-700"
-                          : ""
-                      }
-                    >
-                      Admin
-                    </Button>
-                  )}
-                  <Button type="button" variant="outline" onClick={handleLogout}>
-                    Sign Out
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button as={Link} to="/login" variant="ghost">
-                    Sign In
-                  </Button>
-                  <Button as={Link} to="/register">
-                    Get Started
-                  </Button>
-                </>
-              )}
+              <Button as={Link} to="/login" variant="ghost">
+                Sign in
+              </Button>
+              <Button as={Link} to="/register">
+                Create account
+              </Button>
             </div>
-
-            <button
-              type="button"
-              className="min-h-10 rounded-lg px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 md:hidden"
-              onClick={() => setOpen((prev) => !prev)}
-              aria-expanded={open}
-            >
-              {open ? "Close" : "Menu"}
-            </button>
           </>
+        )}
+
+        {!isAuthPage && user && (
+          <nav
+            aria-label="Workspace navigation"
+            className="hidden items-center gap-1.5 md:flex"
+          >
+            {appLinks.map(({ label, to, icon: Icon }) => {
+              const active =
+                pathname === to ||
+                (to === "/bookings" && pathname.startsWith("/jobs"));
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-brand-50 font-semibold text-brand-700"
+                      : "text-slate-600 hover:bg-cream-50 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        {!isAuthPage && (
+          <button
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         )}
       </Container>
 
       {!isAuthPage && open && (
         <div className="border-t border-slate-200 bg-white md:hidden">
           <Container className="flex flex-col gap-1 py-3">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
-              >
-                {link.label}
-              </a>
-            ))}
-            <div className="mt-2 flex flex-col gap-2">
-              {user ? (
-                <>
-                  <Button
-                    as={Link}
-                    to="/dashboard"
-                    variant="ghost"
-                    onClick={() => setOpen(false)}
-                  >
-                    Dashboard
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/services"
-                    variant="ghost"
-                    onClick={() => setOpen(false)}
-                  >
-                    Services
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/bookings"
-                    variant="ghost"
-                    onClick={() => setOpen(false)}
-                  >
-                    Bookings
-                  </Button>
-                  <Button
-                    as={Link}
-                    to="/profile"
-                    variant="ghost"
-                    onClick={() => setOpen(false)}
-                  >
-                    Profile
-                  </Button>
-                  {user.role === "admin" && (
-                    <Button
-                      as={Link}
-                      to="/admin/users"
-                      variant="ghost"
+            {user ? (
+              <>
+                {appLinks.map(({ label, to, icon: Icon }) => {
+                  const active = pathname === to;
+                  return (
+                    <Link
+                      key={to}
+                      to={to}
                       onClick={() => setOpen(false)}
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                        active
+                          ? "bg-brand-50 font-semibold text-brand-700"
+                          : "text-slate-700 hover:bg-slate-100"
+                      }`}
                     >
-                      Admin
-                    </Button>
-                  )}
+                      <Icon className="h-4 w-4" />
+                      {label}
+                    </Link>
+                  );
+                })}
+                <div className="mt-2 border-t border-slate-100 pt-2">
                   <Button
                     type="button"
                     variant="outline"
+                    className="w-full"
                     onClick={() => {
                       setOpen(false);
                       handleLogout();
                     }}
                   >
-                    Sign Out
+                    Sign out
                   </Button>
-                </>
-              ) : (
-                <>
+                </div>
+              </>
+            ) : (
+              <>
+                {publicLinks.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+                <div className="mt-2 flex flex-col gap-2">
                   <Button
                     as={Link}
                     to="/login"
                     variant="outline"
                     onClick={() => setOpen(false)}
                   >
-                    Sign In
+                    Sign in
                   </Button>
                   <Button
                     as={Link}
                     to="/register"
                     onClick={() => setOpen(false)}
                   >
-                    Get Started
+                    Create account
                   </Button>
-                </>
-              )}
-            </div>
+                </div>
+              </>
+            )}
           </Container>
         </div>
       )}
