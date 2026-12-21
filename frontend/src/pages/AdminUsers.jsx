@@ -1,41 +1,95 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
 import Container from "../components/layout/Container";
 import Card from "../components/ui/Card";
 import Alert from "../components/ui/Alert";
 import Spinner from "../components/ui/Spinner";
-import { getAdminUsers } from "../api/admin";
+import PageHeader from "../components/ui/PageHeader";
+import { useAuth } from "../hooks/useAuth";
+import { getUploadUrl } from "../api/client";
+import {
+  deleteAdminUser,
+  getAdminUsers,
+  updateUserRole,
+} from "../api/admin";
+
+const ROLES = ["customer", "provider", "admin"];
 
 export default function AdminUsers() {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  useEffect(() => {
-    async function loadUsers() {
-      try {
-        const data = await getAdminUsers();
-        setUsers(data.users || []);
-      } catch (err) {
-        setError(err.message || "Failed to load users");
-      } finally {
-        setLoading(false);
-      }
+  const loadUsers = useCallback(async () => {
+    try {
+      const data = await getAdminUsers();
+      setUsers(data.users || []);
+    } catch (err) {
+      setError(err.message || "Failed to load users");
+    } finally {
+      setLoading(false);
     }
-    loadUsers();
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    getAdminUsers()
+      .then((data) => {
+        if (!cancelled) setUsers(data.users || []);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || "Failed to load users");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleRoleChange(id, role) {
+    setError("");
+    setSuccess("");
+    try {
+      await updateUserRole(id, role);
+      setSuccess("User role updated.");
+      await loadUsers();
+    } catch (err) {
+      setError(err.message || "Failed to update role");
+    }
+  }
+
+  async function handleDelete(id) {
+    setError("");
+    setSuccess("");
+    try {
+      await deleteAdminUser(id);
+      setSuccess("User deleted.");
+      await loadUsers();
+    } catch (err) {
+      setError(err.message || "Failed to delete user");
+    }
+  }
+
   return (
-    <Container className="py-10">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">User Management</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Admin-only view of all registered Sipalu accounts.
-        </p>
-      </div>
+    <Container className="py-8 sm:py-10">
+      <PageHeader
+        eyebrow="Admin workspace"
+        title="User management"
+        subtitle="Admin-only view to inspect accounts, update roles, and remove users."
+      />
 
       {error && (
         <div className="mb-4">
-          <Alert variant="error">{error}</Alert>
+          <Alert type="error">{error}</Alert>
+        </div>
+      )}
+      {success && (
+        <div className="mb-4">
+          <Alert type="success">{success}</Alert>
         </div>
       )}
 
@@ -44,33 +98,75 @@ export default function AdminUsers() {
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
+            <thead className="border-b border-slate-200 bg-cream-50 text-xs uppercase text-slate-600">
               <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Role</th>
                 <th className="px-4 py-3">Joined</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {users.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 text-slate-500">#{u.id}</td>
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {u.name}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">{u.email}</td>
-                  <td className="px-4 py-3">
-                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold capitalize text-brand-700">
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">
-                    {new Date(u.created_at).toLocaleDateString()}
-                  </td>
-                </tr>
-              ))}
+              {users.map((u) => {
+                const avatar = getUploadUrl(u.profile_picture);
+                const isSelf = currentUser?.id === u.id;
+                return (
+                  <tr key={u.id} className="hover:bg-cream-50/60">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-xs font-bold text-brand-700">
+                          {avatar ? (
+                            <img
+                              src={avatar}
+                              alt={u.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            (u.name || "U")[0].toUpperCase()
+                          )}
+                        </div>
+                        <span className="font-semibold text-slate-900">
+                          {u.name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{u.email}</td>
+                    <td className="px-4 py-3">
+                      <select
+                        aria-label={`Role for ${u.name}`}
+                        value={u.role}
+                        onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                        className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold capitalize text-brand-700 outline-none focus:border-brand-600"
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-4 py-3 text-slate-500">
+                      {new Date(u.created_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        disabled={isSelf}
+                        onClick={() => handleDelete(u.id)}
+                        title={
+                          isSelf
+                            ? "You cannot delete your own account"
+                            : "Delete user"
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </Card>
